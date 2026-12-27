@@ -69,7 +69,48 @@
     </div>
   </div>
 
-  <div class="app-shell">
+  <!-- Home / Welcome Screen -->
+  <section class="home-view" id="homeView" aria-labelledby="homeTitle">
+    <div class="home-topbar">
+      <span class="status-pill home-datetime-pill" id="homeDateTimePill" aria-live="off">--</span>
+      <button type="button" class="icon-btn" id="homeThemeToggle" aria-label="Toggle dark mode" title="Toggle light / dark theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="home-container">
+      <header class="home-hero">
+        <div class="home-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2c.7 3.5-1 5.4-2.2 6.8C8.3 10.6 7 12.1 7 14.5a5 5 0 0 0 10 0c0-2.7-1.6-4.7-3.1-6.5-.4-.5-.6 1.3-1.4 1.8.4-2.2.8-5.1-.5-7.8Z"/>
+          </svg>
+        </div>
+        <h1 class="home-title" id="homeTitle">Nitya</h1>
+        <p class="home-tagline">Daily rhythm. Steady peace.</p>
+        <span class="home-eyebrow" id="homeSeasonBadge">2027 Habit &amp; Streak Tracker</span>
+      </header>
+
+      <div class="home-quotes-grid" id="homeQuotesGrid" aria-label="Daily Wisdom Quotes">
+        <!-- Populated dynamically with all 3 Daily Wisdom quotes -->
+      </div>
+
+      <div class="home-cta-wrap">
+        <button type="button" class="btn btn-primary home-cta-btn" id="proceedToCheckinBtn">
+          <span>Proceed to Check-in</span>
+          <span class="home-cta-arrow" aria-hidden="true">→</span>
+        </button>
+        <p class="home-cta-meta" id="homeProgressHint"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-shell hidden" id="dashboardShell">
     <!-- Top Header -->
     <header class="site-header">
       <div class="header-inner">
@@ -97,6 +138,13 @@
             </button>
           </div>
           <span class="date-pill" id="todayDatePill" title="Current date"></span>
+          <button type="button" class="btn btn-secondary btn-sm home-nav-btn" id="goHomeBtn" aria-label="Back to Home" title="Back to Home / Quotes">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5"/>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+            <span class="btn-label-desktop">Home</span>
+          </button>
           <button type="button" class="btn btn-primary btn-sm btn-glow" id="openAddHabitBtn">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <path d="M12 5v14M5 12h14"/>

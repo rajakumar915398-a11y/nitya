@@ -4,7 +4,7 @@
    project URLs (e.g., https://<username>.github.io/nitya/).
    ========================================================================== */
 
-const CACHE_NAME = 'nitya-cache-v1';
+const CACHE_NAME = 'nitya-cache-v2';
 const APP_SHELL = [
   './',
   './index.html',

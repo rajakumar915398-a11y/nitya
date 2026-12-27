@@ -575,6 +575,16 @@
      DOM References
      ------------------------------------------------------------------------ */
   const el = {
+    homeView: document.getElementById('homeView'),
+    dashboardShell: document.getElementById('dashboardShell'),
+    homeDateTimePill: document.getElementById('homeDateTimePill'),
+    homeThemeToggle: document.getElementById('homeThemeToggle'),
+    homeSeasonBadge: document.getElementById('homeSeasonBadge'),
+    homeQuotesGrid: document.getElementById('homeQuotesGrid'),
+    proceedToCheckinBtn: document.getElementById('proceedToCheckinBtn'),
+    homeProgressHint: document.getElementById('homeProgressHint'),
+    goHomeBtn: document.getElementById('goHomeBtn'),
+
     confettiCanvas: document.getElementById('confettiCanvas'),
 
     quoteCardShell: document.getElementById('quoteCardShell'),
@@ -985,7 +995,17 @@
 
   function updateClockAndAlarms() {
     const now = new Date();
-    el.liveClockPill.textContent = formatClockTime(now);
+    const clockText = formatClockTime(now);
+    el.liveClockPill.textContent = clockText;
+    if (el.homeDateTimePill) {
+      const dateStr = now.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      el.homeDateTimePill.textContent = `${dateStr} · ${clockText}`;
+    }
 
     // Handle midnight day rollover smoothly
     const newTodayKey = toDateKey(now);
@@ -1619,8 +1639,71 @@
     }
   }
 
+  function renderHomeView() {
+    if (!el.homeQuotesGrid) return;
+
+    const jan1 = new Date(YEAR, 0, 1);
+    const diffDays = Math.ceil((jan1 - TODAY) / 86400000);
+    if (el.homeSeasonBadge) {
+      if (TODAY.getFullYear() < YEAR && diffDays > 0) {
+        el.homeSeasonBadge.textContent = `2027 Habit & Streak Tracker · ${diffDays} day${diffDays === 1 ? '' : 's'} to 2027`;
+      } else if (TODAY.getFullYear() > YEAR) {
+        el.homeSeasonBadge.textContent = '2027 Year-in-Review Archive';
+      } else {
+        const dayOfYear = getDayOfYear(TODAY);
+        el.homeSeasonBadge.textContent = `Day ${dayOfYear} of 365 · 2027`;
+      }
+    }
+
+    el.homeQuotesGrid.innerHTML = DAILY_QUOTES.map((q, idx) => `
+      <article class="home-quote-card" style="--hq-border: ${escapeHtml(q.border)}; --hq-accent: ${escapeHtml(q.accent)};">
+        <div class="home-quote-inner">
+          <div class="home-quote-head">
+            <span class="home-quote-num">0${idx + 1}</span>
+            <span class="home-quote-mark" aria-hidden="true">“</span>
+          </div>
+          <h2 class="home-quote-title">${escapeHtml(q.title)}</h2>
+          <p class="home-quote-text">${escapeHtml(q.text)}</p>
+          <p class="home-quote-author">— ${escapeHtml(q.author)}</p>
+        </div>
+      </article>
+    `).join('');
+
+    if (el.homeProgressHint) {
+      const total = state.habits.length;
+      const done = countDoneOnDate(TODAY_KEY);
+      if (total === 0) {
+        el.homeProgressHint.textContent = 'Add your first habit inside to begin tracking';
+      } else if (done === total) {
+        el.homeProgressHint.textContent = `All ${total} habits completed today 🎉`;
+      } else {
+        el.homeProgressHint.textContent = `${done} of ${total} habits checked in today`;
+      }
+    }
+  }
+
+  function showHomeView() {
+    hideTooltip();
+    el.dashboardShell.classList.add('hidden');
+    el.dashboardShell.classList.remove('screen-enter');
+    el.homeView.classList.remove('hidden');
+    renderHomeView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showDashboardView() {
+    ensureAudioContext();
+    el.homeView.classList.add('hidden');
+    el.dashboardShell.classList.remove('hidden');
+    el.dashboardShell.classList.remove('screen-enter');
+    void el.dashboardShell.offsetWidth;
+    el.dashboardShell.classList.add('screen-enter');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function renderAll() {
     renderHeader();
+    renderHomeView();
     renderQuote(false);
     renderCheckin();
     renderStats();
@@ -1779,8 +1862,7 @@
     }
   });
 
-  // Theme toggle
-  el.themeToggle.addEventListener('click', () => {
+  function toggleTheme() {
     const current = document.documentElement.getAttribute('data-theme');
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
@@ -1789,7 +1871,15 @@
     } catch {
       // Ignore storage error
     }
-  });
+  }
+
+  // Home <-> Dashboard navigation
+  el.proceedToCheckinBtn.addEventListener('click', showDashboardView);
+  el.goHomeBtn.addEventListener('click', showHomeView);
+
+  // Theme toggles (Home & Dashboard header)
+  el.themeToggle.addEventListener('click', toggleTheme);
+  el.homeThemeToggle.addEventListener('click', toggleTheme);
 
   // Next Alarm pill scrolls straight to Habits & Alarms section
   el.nextAlarmPill.addEventListener('click', () => {
