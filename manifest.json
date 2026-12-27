@@ -1,0 +1,18 @@
+{
+  "name": "Nitya — 2027 Habit & Streak Tracker",
+  "short_name": "Nitya",
+  "description": "Peaceful daily consistency tracker for 2027",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070914",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

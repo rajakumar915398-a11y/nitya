@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Nitya — Peaceful daily consistency tracker for 2027 with Week, Month, and 365-Day views, streaks, Daily Wisdom quotes, and gentle Alarm & Reminder alerts." />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-title" content="Nitya" />
+  <title>Nitya — 2027 Habit &amp; Streak Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    // Apply saved or preferred color scheme before first paint to prevent flicker
+    (function () {
+      try {
+        var saved = localStorage.getItem('habit-tracker-2027:theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <!-- Animated Background Mesh Orbs -->
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="aurora-orb orb-1"></span>
+    <span class="aurora-orb orb-2"></span>
+    <span class="aurora-orb orb-3"></span>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Active Alarm Floating Banner -->
+  <div class="alarm-banner hidden" id="alarmBanner" role="alertdialog" aria-live="assertive" aria-labelledby="alarmBannerTitle">
+    <div class="alarm-banner-glow" id="alarmBannerGlow" aria-hidden="true"></div>
+    <div class="alarm-banner-inner">
+      <div class="alarm-banner-icon" id="alarmBannerIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+        </svg>
+      </div>
+      <div class="alarm-banner-content">
+        <div class="alarm-banner-eyebrow" id="alarmBannerTag">Reminder</div>
+        <h3 id="alarmBannerTitle">Time for your habit!</h3>
+        <p id="alarmBannerSubtitle">Mark it done or snooze for 10 minutes.</p>
+      </div>
+      <div class="alarm-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm alarm-btn-done" id="alarmDoneBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+          </svg>
+          <span id="alarmDoneLabel">Done</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="alarmSnoozeBtn">Snooze 10m</button>
+        <button type="button" class="icon-btn icon-btn-sm alarm-dismiss-btn" id="alarmDismissBtn" aria-label="Dismiss alarm">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2c.7 3.5-1 5.4-2.2 6.8C8.3 10.6 7 12.1 7 14.5a5 5 0 0 0 10 0c0-2.7-1.6-4.7-3.1-6.5-.4-.5-.6 1.3-1.4 1.8.4-2.2.8-5.1-.5-7.8Z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Nitya</h1>
+            <p class="brand-sub" id="headerSubtitle">Daily rhythm. Steady peace.</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="header-status-pills">
+            <span class="status-pill clock-pill" id="liveClockPill" title="Live local clock" aria-label="Current time">--:--:--</span>
+            <button type="button" class="status-pill next-alarm-pill" id="nextAlarmPill" title="Jump to habit alarms">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"/>
+                <path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/>
+              </svg>
+              <span id="nextAlarmText">No alarms</span>
+            </button>
+          </div>
+          <span class="date-pill" id="todayDatePill" title="Current date"></span>
+          <button type="button" class="btn btn-primary btn-sm btn-glow" id="openAddHabitBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span class="btn-label-desktop">New Habit</span>
+          </button>
+          <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle dark mode" title="Toggle light / dark theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Daily Wisdom & Quotes Card -->
+      <section class="quote-card-shell" id="quoteCardShell" aria-label="Daily Wisdom and Quotes">
+        <div class="quote-card-glow" aria-hidden="true"></div>
+        <div class="quote-card-inner">
+          <div class="quote-top-row">
+            <div class="quote-label-wrap">
+              <span class="quote-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+                  <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
+                </svg>
+              </span>
+              <span class="quote-eyebrow">Daily Wisdom</span>
+              <span class="quote-day-tag" id="quoteDayTag">Today</span>
+            </div>
+            <div class="quote-nav" aria-label="Switch quote">
+              <button type="button" class="quote-arrow-btn" id="prevQuoteBtn" aria-label="Previous quote" title="Previous quote">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6"/>
+                </svg>
+              </button>
+              <div class="quote-dots" id="quoteDots" role="tablist" aria-label="Quote selector"></div>
+              <button type="button" class="quote-arrow-btn" id="nextQuoteBtn" aria-label="Next quote" title="Next quote">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="quote-content" id="quoteContent" aria-live="polite">
+            <div class="quote-headline-row">
+              <h2 class="quote-title" id="quoteTitle">Apne Man Par Control Hi Asli Taqat Hai</h2>
+              <span class="quote-author" id="quoteAuthor">— Marcus Aurelius (Stoic Philosophy)</span>
+            </div>
+            <p class="quote-body" id="quoteBody"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Today's Check-in -->
+      <section class="card checkin-card" aria-labelledby="checkinTitle">
+        <div class="checkin-header">
+          <div>
+            <div class="eyebrow-row">
+              <h2 id="checkinTitle" class="section-title">Today's Check-in</h2>
+              <span class="season-badge hidden" id="seasonBadge"></span>
+            </div>
+            <p class="section-meta" id="checkinSubtitle">One-click toggle for today's habits</p>
+          </div>
+          <div class="checkin-progress">
+            <span class="checkin-count" id="checkinCount">0 / 0 done</span>
+            <div class="progress-track progress-track-sm" aria-hidden="true">
+              <div class="progress-fill fill-rainbow" id="checkinProgressBar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="checkin-grid" id="checkinGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Progress Stats KPI Strip -->
+      <section class="stats-grid" aria-label="Overall progress statistics">
+        <article class="stat-card stat-card-blue">
+          <div class="stat-head">
+            <span class="stat-label" id="weekStatLabel">This Week</span>
+            <span class="stat-badge" id="weekStatMeta">0 / 0</span>
+          </div>
+          <div class="stat-value-row">
+            <span class="stat-value grad-text-blue" id="weekStatPct">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill fill-blue" id="weekStatBar" style="width: 0%;"></div>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card-emerald">
+          <div class="stat-head">
+            <span class="stat-label" id="monthStatLabel">This Month</span>
+            <span class="stat-badge" id="monthStatMeta">0 / 0</span>
+          </div>
+          <div class="stat-value-row">
+            <span class="stat-value grad-text-emerald" id="monthStatPct">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill fill-emerald" id="monthStatBar" style="width: 0%;"></div>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card-amber">
+          <div class="stat-head">
+            <span class="stat-label">Full Year 2027</span>
+            <span class="stat-badge" id="yearStatMeta">0 / 0</span>
+          </div>
+          <div class="stat-value-row">
+            <span class="stat-value grad-text-amber" id="yearStatPct">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill fill-amber" id="yearStatBar" style="width: 0%;"></div>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card-violet">
+          <div class="stat-head">
+            <span class="stat-label">Best Streak (2027)</span>
+            <span class="stat-badge" id="bestStreakHabit">—</span>
+          </div>
+          <div class="stat-value-row">
+            <span class="stat-value grad-text-violet" id="bestStreakValue">0</span>
+            <span class="stat-unit">days</span>
+          </div>
+          <p class="stat-foot" id="totalLoggedMeta">0 total check-ins logged</p>
+        </article>
+      </section>
+
+      <!-- Main Time Views Card -->
+      <section class="card views-card" aria-label="Habit tracking time views">
+        <div class="views-toolbar">
+          <div class="tab-group" role="tablist" aria-label="Time view switcher">
+            <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-view="week" id="tab-week">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <path d="M16 2v4M8 2v4M3 10h18"/>
+              </svg>
+              <span>Week View</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-view="month" id="tab-month">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>
+              </svg>
+              <span>Month View</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-view="year" id="tab-year">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="4" height="4" rx="1"/>
+                <rect x="10" y="3" width="4" height="4" rx="1"/>
+                <rect x="17" y="3" width="4" height="4" rx="1"/>
+                <rect x="3" y="10" width="4" height="4" rx="1"/>
+                <rect x="10" y="10" width="4" height="4" rx="1"/>
+                <rect x="17" y="10" width="4" height="4" rx="1"/>
+                <rect x="3" y="17" width="4" height="4" rx="1"/>
+                <rect x="10" y="17" width="4" height="4" rx="1"/>
+                <rect x="17" y="17" width="4" height="4" rx="1"/>
+              </svg>
+              <span>365 Days</span>
+            </button>
+          </div>
+
+          <div class="view-nav" id="viewNav">
+            <!-- Week / Month nav controls rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Panel 1: Week View -->
+        <div class="view-panel active" id="panel-week" role="tabpanel" aria-labelledby="tab-week">
+          <div class="week-table-wrap">
+            <table class="week-table" id="weekTable">
+              <!-- Populated dynamically -->
+            </table>
+          </div>
+          <p class="view-hint">Click any cell to toggle a habit for that day. Days outside 2027 are shown softly to keep Mon–Sun alignment.</p>
+        </div>
+
+        <!-- Panel 2: Month View -->
+        <div class="view-panel" id="panel-month" role="tabpanel" aria-labelledby="tab-month">
+          <div class="month-pills" id="monthPills" aria-label="Months of 2027"></div>
+          <div class="calendar-legend" id="monthLegend"></div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid">
+            <!-- Populated dynamically -->
+          </div>
+          <p class="view-hint">Color intensity reflects overall completion rate. Click any day to edit its habits directly.</p>
+        </div>
+
+        <!-- Panel 3: 365-Day Yearly Heatmap -->
+        <div class="view-panel" id="panel-year" role="tabpanel" aria-labelledby="tab-year">
+          <div class="heatmap-controls">
+            <div class="filter-pills" id="heatmapFilters" aria-label="Filter heatmap by habit"></div>
+            <div class="heatmap-legend" aria-hidden="true">
+              <span>Less</span>
+              <span class="hm-swatch hm-lv-0"></span>
+              <span class="hm-swatch hm-lv-1"></span>
+              <span class="hm-swatch hm-lv-2"></span>
+              <span class="hm-swatch hm-lv-3"></span>
+              <span class="hm-swatch hm-lv-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="heatmap-scroll">
+            <div class="heatmap-board" id="heatmapBoard">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+          <div class="heatmap-summary" id="heatmapSummary"></div>
+        </div>
+      </section>
+
+      <!-- Habits, Streaks & Alarms Section -->
+      <section class="habits-section" id="habitsSection" aria-labelledby="habitsSectionTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="habitsSectionTitle" class="section-title">Habits, Streaks &amp; Alarms</h2>
+            <p class="section-meta">Set daily reminder times with Web Audio chimes &amp; browser notifications</p>
+          </div>
+          <div class="alarm-toolbar">
+            <button type="button" class="btn btn-secondary btn-sm" id="requestNotifyBtn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+              </svg>
+              <span id="notifyBtnText">Enable Alerts</span>
+            </button>
+            <button type="button" class="btn btn-accent-soft btn-sm" id="testAlarmBtn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+              <span>Test Alarm</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="addHabitSecondaryBtn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>Add Habit</span>
+            </button>
+          </div>
+        </div>
+        <div class="habits-grid" id="habitsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Utilities -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p class="footer-note"><strong>Nitya</strong> — Daily rhythm. Steady peace. · Saved automatically in your browser (<code>localStorage</code>). Alarms ring while this tab is open.</p>
+        <div class="footer-actions">
+          <button type="button" class="text-btn" id="exportDataBtn">Export JSON</button>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <label class="text-btn file-label">
+            Import JSON
+            <input type="file" id="importDataInput" accept="application/json,.json" hidden />
+          </label>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" class="text-btn text-btn-danger" id="resetDataBtn">Reset Data</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add Habit Modal -->
+  <div class="modal-backdrop hidden" id="addHabitModal" role="dialog" aria-modal="true" aria-labelledby="addHabitTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="addHabitTitle">Add Custom Habit</h3>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="addHabitModal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="addHabitForm" class="modal-body">
+        <div class="field">
+          <label for="habitNameInput">Habit Name <span class="req">*</span></label>
+          <input type="text" id="habitNameInput" maxlength="40" placeholder="e.g., Morning Run, Coding Practice" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="habitSubtitleInput">Short Note / Goal <span class="opt">(optional)</span></label>
+          <input type="text" id="habitSubtitleInput" maxlength="50" placeholder="e.g., 30 mins daily" autocomplete="off" />
+        </div>
+        <div class="field">
+          <span class="field-label">Color Theme</span>
+          <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="Select gradient theme"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Icon</span>
+          <div class="emoji-picker" id="iconPicker" role="radiogroup" aria-label="Select icon"></div>
+        </div>
+        <div class="field alarm-field-box">
+          <div class="alarm-field-row">
+            <label for="habitAlarmToggle">Daily Reminder Alarm</label>
+            <label class="switch">
+              <input type="checkbox" id="habitAlarmToggle" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <input type="time" id="habitAlarmTime" class="alarm-time-input" value="09:00" aria-label="Reminder time" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="addHabitModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-glow">Add Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Day Detail Modal (for Month & Heatmap clicks) -->
+  <div class="modal-backdrop hidden" id="dayDetailModal" role="dialog" aria-modal="true" aria-labelledby="dayDetailTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 id="dayDetailTitle">Date</h3>
+          <p class="modal-sub" id="dayDetailSubtitle">0 of 0 completed</p>
+        </div>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="dayDetailModal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="day-detail-list" id="dayDetailList"></div>
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn btn-secondary btn-sm" id="dayMarkAllBtn">Mark all done</button>
+          <button type="button" class="btn btn-primary btn-sm" data-close-modal="dayDetailModal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm action</h3>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="confirmModal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmMessage"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="confirmModal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmActionBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heatmap Floating Tooltip -->
+  <div class="heatmap-tooltip hidden" id="heatmapTooltip" role="tooltip"></div>
+
+  <!-- Toast / Undo Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button type="button" class="toast-undo hidden" id="toastUndoBtn">Undo</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
